@@ -1,5 +1,8 @@
 import { useGLTF } from '@react-three/drei'
+import { RapierRigidBody, RigidBody } from '@react-three/rapier'
+import { useRef } from 'react'
 import type { Mesh, MeshStandardMaterial } from 'three'
+import { Quaternion, Vector3 } from 'three'
 import type { GLTF } from 'three-stdlib'
 
 // Describes what's inside dice.glb so TypeScript knows each die is a Mesh
@@ -19,11 +22,54 @@ type DiceGLTF = GLTF & {
 const Die = () => {
   const { nodes, materials } = useGLTF('/models/dice.glb') as unknown as DiceGLTF
 
+  const body = useRef<RapierRigidBody>(null)
+
+  const roll = () => {
+    console.log(`rolled`)
+    body.current?.applyImpulse({ x: 0, y: 5, z: 0 }, true) // push up
+    body.current?.applyTorqueImpulse({ // random spin
+      x: Math.random() - 0.5,
+      y: Math.random() - 0.5,
+      z: Math.random() - 0.5,
+    }, true)
+  }
+
+  const D6_FACES = [
+    { value: 1, normal: new Vector3(0, 1, 0) }, // +Y
+    { value: 6, normal: new Vector3(0, -1, 0) }, // -Y
+    { value: 4, normal: new Vector3(1, 0, 0) }, // +X
+    { value: 3, normal: new Vector3(-1, 0, 0) }, // -X
+    { value: 2, normal: new Vector3(0, 0, 1) }, // +Z
+    { value: 5, normal: new Vector3(0, 0, -1) }, // -Z
+  ]
+
+  const readResult = () => {
+    if (!body.current) return
+
+    const r = body.current.rotation() // the die's rotation as a quaternion
+    const rotation = new Quaternion(r.x, r.y, r.z, r.w)
+
+    let top = D6_FACES[0]
+    let highest = -Infinity
+
+    for (const face of D6_FACES) {
+      const up = face.normal.clone().applyQuaternion(rotation).y
+      if (up > highest) {
+        highest = up
+        top = face
+      }
+    }
+
+    console.log('Rolled:', top.value)
+  }
+
   return (
     <>
       <ambientLight />
       <directionalLight position={[3, 5, 2]} />
-      <mesh castShadow receiveShadow geometry={nodes.D6.geometry} material={materials.D6Material} />
+      <RigidBody ref={body} onSleep={readResult} colliders="hull" position={[0, 3, 0]} restitution={0.3} friction={0.8} linearDamping={0.3}>
+        <mesh onClick={roll} castShadow receiveShadow geometry={nodes.D6.geometry} material={materials.D6Material} />
+      </RigidBody>
     </>
   )
 }

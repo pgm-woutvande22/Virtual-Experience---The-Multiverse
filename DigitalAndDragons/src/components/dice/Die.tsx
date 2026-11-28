@@ -1,6 +1,6 @@
-import { useGLTF } from '@react-three/drei'
+import { Html, useGLTF } from '@react-three/drei'
 import { RapierRigidBody, RigidBody } from '@react-three/rapier'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { Mesh, MeshStandardMaterial } from 'three'
 import { Quaternion, Vector3 } from 'three'
 import type { GLTF } from 'three-stdlib'
@@ -23,8 +23,10 @@ const Die = () => {
   const { nodes, materials } = useGLTF('/models/dice.glb') as unknown as DiceGLTF
 
   const body = useRef<RapierRigidBody>(null)
+  const [rolled, setRolled] = useState<{ value: number, position: [number, number, number] } | null>(null)
 
   const roll = () => {
+    setRolled(null) // hide the previous number
     console.log(`rolled`)
     body.current?.applyImpulse({ x: 0, y: 10, z: 0 }, true) // push up
     body.current?.applyTorqueImpulse({ // random spin
@@ -61,6 +63,10 @@ const Die = () => {
     }
 
     console.log('Rolled:', top.value)
+
+    // show the number just above where the die landed
+    const p = body.current.translation()
+    setRolled({ value: top.value, position: [p.x, p.y + 0.8, p.z] })
   }
 
   return (
@@ -70,6 +76,13 @@ const Die = () => {
       <RigidBody ref={body} onSleep={readResult} colliders="hull" position={[0, 3, 0]} restitution={0.3} friction={0.8} linearDamping={0.3}>
         <mesh onClick={roll} castShadow receiveShadow geometry={nodes.D6.geometry} material={materials.D6Material} />
       </RigidBody>
+
+      {rolled && (
+        <Html position={rolled.position} center>
+          {/* remove the number once the CSS animation has finished */}
+          <div className="roll-result" onAnimationEnd={() => setRolled(null)}>{rolled.value}</div>
+        </Html>
+      )}
     </>
   )
 }

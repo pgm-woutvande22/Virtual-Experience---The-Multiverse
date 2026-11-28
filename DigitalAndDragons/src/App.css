@@ -1,0 +1,18 @@
+.roll-result {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 24px;
+  color: white;
+  text-shadow: 2px 2px 0 #000;
+  pointer-events: none;
+  user-select: none;
+  animation: float-up 2s ease-out forwards;
+}
+
+/* pops in, floats upward, then fades out over 2 seconds */
+@keyframes float-up {
+  0% { transform: translateY(10px) scale(0.3); opacity: 0; }
+  10% { transform: translateY(0) scale(1.2); opacity: 1; }
+  20% { transform: translateY(-5px) scale(1); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateY(-60px) scale(1); opacity: 0; }
+}

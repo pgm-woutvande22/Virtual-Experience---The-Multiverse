@@ -1,7 +1,4 @@
 import { useGLTF } from '@react-three/drei'
-import React from 'react'
-import { Mesh } from 'three'
-
 const Die = () => {
   const { scene } = useGLTF('/models/dice.glb')
 

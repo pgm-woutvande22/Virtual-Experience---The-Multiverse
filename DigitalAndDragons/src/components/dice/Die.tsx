@@ -26,11 +26,11 @@ const Die = () => {
 
   const roll = () => {
     console.log(`rolled`)
-    body.current?.applyImpulse({ x: 0, y: 5, z: 0 }, true) // push up
+    body.current?.applyImpulse({ x: 0, y: 10, z: 0 }, true) // push up
     body.current?.applyTorqueImpulse({ // random spin
-      x: Math.random() - 0.5,
+      x: Math.random() - 1.5,
       y: Math.random() - 0.5,
-      z: Math.random() - 0.5,
+      z: Math.random() - 1.5,
     }, true)
   }
 

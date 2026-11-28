@@ -1,15 +1,15 @@
 import { useGLTF } from '@react-three/drei'
-const Die = () => {
-  const { scene } = useGLTF('/models/dice.glb')
 
+const Die = () => {
+  const { nodes } = useGLTF('/models/dice.glb')
+
+  console.log(nodes)
   return (
     <>
       <ambientLight />
       <directionalLight position={[3, 5, 2]} />
-      <mesh>
-        <primitive object={scene} />
-        <meshStandardMaterial />
-      </mesh>
+      <mesh castShadow receiveShadow geometry={nodes.D6.geometry} material={nodes.D6.material} />
+      <mesh />
     </>
   )
 }

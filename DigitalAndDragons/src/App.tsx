@@ -10,7 +10,7 @@ function App() {
   return (
     <>
       <Canvas>
-        <Perf />
+        <Perf position="top-left" />
         <Suspense fallback={null}>
           <Experience></Experience>
         </Suspense>

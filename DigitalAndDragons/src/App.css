@@ -2,7 +2,7 @@
   font-family: 'Press Start 2P', monospace;
   font-size: 2rem;
   color: rgb(255, 255, 255);
-  text-shadow: 2px 2px 0 #be6beb;
+  text-shadow: 2px 2px 0 #eb6b6b;
   pointer-events: none;
   user-select: none;
   animation: float-up 2s ease-out forwards;

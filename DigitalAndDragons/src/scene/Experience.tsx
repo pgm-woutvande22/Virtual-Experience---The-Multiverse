@@ -1,15 +1,17 @@
 import { OrbitControls } from '@react-three/drei'
 import { Physics } from '@react-three/rapier'
 
-import Die from '../components/dice/Die'
+import DiceDebug from '../components/dice/DiceDebug'
 import Table from './Table'
 
 const Experience = () => {
   return (
     <>
       <OrbitControls />
+      <ambientLight />
+      <directionalLight position={[3, 5, 2]} />
       <Physics debug>
-        <Die />
+        <DiceDebug />
         <Table />
       </Physics>
     </>

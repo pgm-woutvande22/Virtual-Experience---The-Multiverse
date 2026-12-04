@@ -5,9 +5,24 @@ export type DieFace = {
   normal: [number, number, number] // the direction the face points in, in the die's own space
 }
 
+export type DiePhysics = {
+  mass: number // same mass for every die, so they all react the same to throws and collisions
+  restitution: number // bounciness: 0 = no bounce, 1 = bounces back to the same height
+  friction: number // grip on the table: low = slides, high = tumbles
+  linearDamping: number // air resistance on movement
+  angularDamping: number // resistance on spinning, stops the endless rocking
+}
+
+export type DieThrow = {
+  power: number // upward speed of the throw
+  sideways: number // max random sideways speed
+  spin: number // max random spin speed (radians per second) around each axis
+}
+
 export type DieConfig = {
   faces: DieFace[]
   readFrom: 'top' | 'bottom' // D4s are read from the face pointing down
+  physics?: Partial<DiePhysics> // optional overrides for this die only, e.g. physics: { friction: 1.2 }
 }
 
 // Each die's faces. Empty lists still need mapping: render <Die type="D20" showFaces />,
@@ -92,9 +107,18 @@ export const DICE: Record<DieType, DieConfig> = {
   },
 }
 
-// Throw settings, shared by every die
-export const DIE_PHYSICS = {
-  restitution: 0.3,
-  friction: 0.8,
-  linearDamping: 0.3,
+// Physics settings, shared by every die (tune them live in the Leva panel, then copy them here)
+export const DIE_PHYSICS: DiePhysics = {
+  mass: 1,
+  restitution: 0.35,
+  friction: 0.6,
+  linearDamping: 0.1,
+  angularDamping: 0.5,
+}
+
+// How hard a die is thrown when you click it
+export const DIE_THROW: DieThrow = {
+  power: 12,
+  sideways: 1.5,
+  spin: 8,
 }

@@ -1,16 +1,23 @@
 import { OrbitControls } from '@react-three/drei'
 import { Physics } from '@react-three/rapier'
+import { useControls } from 'leva'
 
 import DiceDebug from '../components/dice/DiceDebug'
 import Table from './Table'
 
 const Experience = () => {
+  // higher than Earth's -9.81 because the dice are ~2 units (= 2 metres) big: this keeps them from feeling floaty
+  const { gravity, debug } = useControls('Physics', {
+    gravity: { value: -30, min: -80, max: -1, step: 1 },
+    debug: true,
+  }, { collapsed: true })
+
   return (
     <>
       <OrbitControls />
       <ambientLight />
       <directionalLight position={[3, 5, 2]} />
-      <Physics debug>
+      <Physics gravity={[0, gravity, 0]} debug={debug}>
         <DiceDebug />
         <Table />
       </Physics>

@@ -4,7 +4,7 @@ import { button, useControls } from 'leva'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Group, Vector3 } from 'three'
 
-import { DICE, type DieType } from './diceConfig'
+import { DICE, DIE_PHYSICS, DIE_THROW, type DieType } from './diceConfig'
 import { getFaceNormals, logFacesForConfig } from './diceMath'
 import { useDiceModel } from './diceModel'
 import Die from './Die'
@@ -23,12 +23,35 @@ const DiceDebug = () => {
     'drop again': button(() => setDropId(id => id + 1)),
   })
 
+  // live tuning: press "drop again" and click the die to try new values, then copy them to diceConfig.ts
+  const physics = useControls('Dice physics', {
+    mass: { value: DIE_PHYSICS.mass, min: 0.1, max: 5, step: 0.1 },
+    restitution: { value: DIE_PHYSICS.restitution, min: 0, max: 1, step: 0.05 },
+    friction: { value: DIE_PHYSICS.friction, min: 0, max: 2, step: 0.05 },
+    linearDamping: { value: DIE_PHYSICS.linearDamping, min: 0, max: 2, step: 0.05 },
+    angularDamping: { value: DIE_PHYSICS.angularDamping, min: 0, max: 3, step: 0.05 },
+  }, { collapsed: true })
+
+  const throwSettings = useControls('Dice throw', {
+    power: { value: DIE_THROW.power, min: 0, max: 30, step: 0.5 },
+    sideways: { value: DIE_THROW.sideways, min: 0, max: 10, step: 0.5 },
+    spin: { value: DIE_THROW.spin, min: 0, max: 30, step: 0.5 },
+  }, { collapsed: true })
+
   if (showcase) {
     return <DieShowcase type={type} spinSpeed={spinSpeed} showFaces={showFaces} />
   }
 
   // a new key builds a fresh die: switching type or pressing "drop again" drops it from the start
-  return <Die key={`${type}-${dropId}`} type={type} showFaces={showFaces} />
+  return (
+    <Die
+      key={`${type}-${dropId}`}
+      type={type}
+      showFaces={showFaces}
+      physics={physics}
+      throwSettings={throwSettings}
+    />
+  )
 }
 
 type DieShowcaseProps = {

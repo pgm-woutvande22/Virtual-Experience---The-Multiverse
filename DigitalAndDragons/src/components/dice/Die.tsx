@@ -3,7 +3,7 @@ import { RapierRigidBody, RigidBody } from '@react-three/rapier'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Quaternion } from 'three'
 
-import { DICE, DIE_PHYSICS, type DieType } from './diceConfig'
+import { DICE, DIE_PHYSICS, DIE_THROW, type DiePhysics, type DieThrow, type DieType } from './diceConfig'
 import { getFaceNormals, getRolledFace, logFacesForConfig } from './diceMath'
 import { useDiceModel } from './diceModel'
 import RollResult from './RollResult'
@@ -12,12 +12,20 @@ type DieProps = {
   type?: DieType
   position?: [number, number, number]
   showFaces?: boolean // debug: label each face so you can fill in DICE in diceConfig.ts
+  physics?: Partial<DiePhysics> // overrides DIE_PHYSICS and the die's own physics (used by the Leva sliders)
+  throwSettings?: Partial<DieThrow> // overrides DIE_THROW
 }
 
-const Die = ({ type = 'D12', position = [0, 3, 0], showFaces = false }: DieProps) => {
+const random = (min: number, max: number) => min + Math.random() * (max - min)
+
+const Die = ({ type = 'D12', position = [0, 3, 0], showFaces = false, physics, throwSettings }: DieProps) => {
   const { nodes } = useDiceModel()
   const mesh = nodes[type]
   const config = DICE[type]
+
+  // later ones win: shared settings < this die's settings < values passed in (Leva)
+  const dicePhysics = { ...DIE_PHYSICS, ...config.physics, ...physics }
+  const dieThrow = { ...DIE_THROW, ...throwSettings }
 
   const body = useRef<RapierRigidBody>(null)
   const [rolled, setRolled] = useState<{ value: number, position: [number, number, number] } | null>(null)
@@ -29,13 +37,21 @@ const Die = ({ type = 'D12', position = [0, 3, 0], showFaces = false }: DieProps
     if (showFaces) logFacesForConfig(type, faceNormals, config.faces)
   }, [showFaces, faceNormals, type, config])
 
+  // sets the speed directly instead of pushing, so every die is thrown the same way whatever its weight
   const roll = () => {
     setRolled(null) // hide the previous number
-    body.current?.applyImpulse({ x: 0, y: 10, z: 0 }, true) // push up
-    body.current?.applyTorqueImpulse({ // random spin
-      x: Math.random() - 1.5,
-      y: Math.random() - 0.5,
-      z: Math.random() - 1.5,
+    const { power, sideways, spin } = dieThrow
+
+    body.current?.setLinvel({
+      x: random(-sideways, sideways),
+      y: random(power * 0.85, power),
+      z: random(-sideways, sideways),
+    }, true)
+
+    body.current?.setAngvel({
+      x: random(-spin, spin),
+      y: random(-spin, spin),
+      z: random(-spin, spin),
     }, true)
   }
 
@@ -63,7 +79,8 @@ const Die = ({ type = 'D12', position = [0, 3, 0], showFaces = false }: DieProps
         onSleep={readResult}
         colliders="hull"
         position={position}
-        {...DIE_PHYSICS}
+        ccd // stops fast dice from tunnelling through the table
+        {...dicePhysics}
       >
         <mesh onClick={roll} castShadow receiveShadow geometry={mesh.geometry} material={mesh.material} />
 

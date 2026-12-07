@@ -59,7 +59,7 @@ export const DICE: Record<DieType, DieConfig> = {
       { value: 8, normal: [0.577, -0.577, -0.577] }, // face 3
       { value: 2, normal: [0.577, 0.577, 0.577] }, // face 4
       { value: 5, normal: [-0.577, 0.577, 0.577] }, // face 5
-      { value: 6, normal: [-0.577, 0.577, -0.577] }, // face 6
+      { value: 7, normal: [-0.577, 0.577, -0.577] }, // face 6
       { value: 3, normal: [0.577, 0.577, -0.577] }, // face 7
     ],
   },

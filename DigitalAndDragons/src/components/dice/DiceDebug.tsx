@@ -5,25 +5,37 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Group, Vector3 } from 'three'
 
 import { DICE, DIE_PHYSICS, DIE_THROW, type DieType } from './diceConfig'
-import { getFaceNormals, logFacesForConfig } from './diceMath'
+import { createThrow, getFaceNormals, logFacesForConfig } from './diceMath'
 import { useDiceModel } from './diceModel'
+import DiceThrow, { type ThrowData } from './DiceThrow'
 import Die from './Die'
 
 const DIE_TYPES = Object.keys(DICE) as DieType[]
 
-// Debug panel (Leva, top-right) to switch dice, inspect them in a showcase and re-drop them
+// Debug panel (Leva, top-right) to throw dice, switch type and count, and inspect them in a showcase
 const DiceDebug = () => {
-  const [dropId, setDropId] = useState(0)
+  const [throwData, setThrowData] = useState<ThrowData | null>(null)
 
   const { type, showcase, spinSpeed, showFaces } = useControls('Dice', {
-    'type': { value: 'D6' as DieType, options: DIE_TYPES },
-    'showcase': false,
-    'spinSpeed': { value: 0.5, min: 0, max: 3, step: 0.1, render: get => get('Dice.showcase') },
-    'showFaces': false,
-    'drop again': button(() => setDropId(id => id + 1)),
+    type: { value: 'D6' as DieType, options: DIE_TYPES },
+    count: { value: 10, min: 1, max: 10, step: 1 },
+    // get() reads the panel's current values at the moment you press the button
+    throw: button((get) => {
+      const types = Array.from({ length: get('Dice.count') }, () => get('Dice.type') as DieType)
+      const settings = {
+        speed: get('Dice throw.speed'),
+        lift: get('Dice throw.lift'),
+        spin: get('Dice throw.spin'),
+        spread: get('Dice throw.spread'),
+      }
+      setThrowData(current => ({ id: (current?.id ?? 0) + 1, dice: createThrow(types, settings) }))
+    }),
+    showcase: false,
+    spinSpeed: { value: 0.5, min: 0, max: 3, step: 0.1, render: get => get('Dice.showcase') },
+    showFaces: false,
   })
 
-  // live tuning: press "drop again" and click the die to try new values, then copy them to diceConfig.ts
+  // live tuning: change values, press "throw" again, then copy what feels right to diceConfig.ts
   const physics = useControls('Dice physics', {
     mass: { value: DIE_PHYSICS.mass, min: 0.1, max: 5, step: 0.1 },
     restitution: { value: DIE_PHYSICS.restitution, min: 0, max: 1, step: 0.05 },
@@ -33,21 +45,28 @@ const DiceDebug = () => {
   }, { collapsed: true })
 
   const throwSettings = useControls('Dice throw', {
-    power: { value: DIE_THROW.power, min: 0, max: 30, step: 0.5 },
-    sideways: { value: DIE_THROW.sideways, min: 0, max: 10, step: 0.5 },
+    speed: { value: DIE_THROW.speed, min: 0, max: 30, step: 0.5 },
+    lift: { value: DIE_THROW.lift, min: 0, max: 20, step: 0.5 },
     spin: { value: DIE_THROW.spin, min: 0, max: 30, step: 0.5 },
+    spread: { value: DIE_THROW.spread, min: 0, max: 5, step: 0.25 },
   }, { collapsed: true })
 
   if (showcase) {
     return <DieShowcase type={type} spinSpeed={spinSpeed} showFaces={showFaces} />
   }
 
-  // a new key builds a fresh die: switching type or pressing "drop again" drops it from the start
+  // mapping faces: one die held still in the middle of the table, with labels + console list
+  if (showFaces) {
+    return <Die key={type} type={type} position={[0, 0, 0]} showFaces />
+  }
+
+  if (!throwData) return null
+
+  // the key rebuilds everything on every throw, so old dice and results are cleared
   return (
-    <Die
-      key={`${type}-${dropId}`}
-      type={type}
-      showFaces={showFaces}
+    <DiceThrow
+      key={throwData.id}
+      throwData={throwData}
       physics={physics}
       throwSettings={throwSettings}
     />

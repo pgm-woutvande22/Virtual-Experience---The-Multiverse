@@ -3,22 +3,32 @@ import { RapierRigidBody, RigidBody } from '@react-three/rapier'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Quaternion } from 'three'
 
-import { DICE, DIE_PHYSICS, DIE_THROW, type DiePhysics, type DieThrow, type DieType } from './diceConfig'
+import { DICE, DIE_PHYSICS, DIE_THROW, type DieLaunch, type DiePhysics, type DieThrow, type DieType } from './diceConfig'
 import { getFaceNormals, getRolledFace, logFacesForConfig } from './diceMath'
 import { useDiceModel } from './diceModel'
 import RollResult from './RollResult'
 
 type DieProps = {
   type?: DieType
-  position?: [number, number, number]
+  position?: [number, number, number] // start position when the die isn't thrown (no launch)
+  launch?: DieLaunch // start position, rotation, speed and spin of a throw (from createThrow)
   showFaces?: boolean // debug: label each face so you can fill in DICE in diceConfig.ts
   physics?: Partial<DiePhysics> // overrides DIE_PHYSICS and the die's own physics (used by the Leva sliders)
-  throwSettings?: Partial<DieThrow> // overrides DIE_THROW
+  throwSettings?: Partial<DieThrow> // overrides DIE_THROW for re-rolling by clicking the die
+  onResult?: (value: number) => void // called every time the die comes to rest
 }
 
 const random = (min: number, max: number) => min + Math.random() * (max - min)
 
-const Die = ({ type = 'D12', position = [0, 3, 0], showFaces = false, physics, throwSettings }: DieProps) => {
+const Die = ({
+  type = 'D6',
+  position = [0, 3, 0],
+  launch,
+  showFaces = false,
+  physics,
+  throwSettings,
+  onResult,
+}: DieProps) => {
   const { nodes } = useDiceModel()
   const mesh = nodes[type]
   const config = DICE[type]
@@ -26,6 +36,9 @@ const Die = ({ type = 'D12', position = [0, 3, 0], showFaces = false, physics, t
   // later ones win: shared settings < this die's settings < values passed in (Leva)
   const dicePhysics = { ...DIE_PHYSICS, ...config.physics, ...physics }
   const dieThrow = { ...DIE_THROW, ...throwSettings }
+
+  // keep the launch from when this die was created, so re-renders never re-throw it
+  const [start] = useState(launch)
 
   const body = useRef<RapierRigidBody>(null)
   const [rolled, setRolled] = useState<{ value: number, position: [number, number, number] } | null>(null)
@@ -37,15 +50,16 @@ const Die = ({ type = 'D12', position = [0, 3, 0], showFaces = false, physics, t
     if (showFaces) logFacesForConfig(type, faceNormals, config.faces)
   }, [showFaces, faceNormals, type, config])
 
-  // sets the speed directly instead of pushing, so every die is thrown the same way whatever its weight
+  // clicking a die that's lying still flips it up again
+  // (sets the speed directly instead of pushing, so every die reacts the same whatever its weight)
   const roll = () => {
     setRolled(null) // hide the previous number
-    const { power, sideways, spin } = dieThrow
+    const { lift, spin, spread } = dieThrow
 
     body.current?.setLinvel({
-      x: random(-sideways, sideways),
-      y: random(power * 0.85, power),
-      z: random(-sideways, sideways),
+      x: random(-spread, spread) * 2,
+      y: lift * random(1.3, 1.6),
+      z: random(-spread, spread) * 2,
     }, true)
 
     body.current?.setAngvel({
@@ -69,6 +83,7 @@ const Die = ({ type = 'D12', position = [0, 3, 0], showFaces = false, physics, t
     // show the number just above where the die landed
     const p = body.current.translation()
     setRolled({ value: face.value, position: [p.x, p.y + 0.8, p.z] })
+    onResult?.(face.value)
   }
 
   return (
@@ -78,7 +93,10 @@ const Die = ({ type = 'D12', position = [0, 3, 0], showFaces = false, physics, t
         type={showFaces ? 'fixed' : 'dynamic'}
         onSleep={readResult}
         colliders="hull"
-        position={position}
+        position={start?.position ?? position}
+        rotation={start?.rotation}
+        linearVelocity={showFaces ? undefined : start?.velocity}
+        angularVelocity={showFaces ? undefined : start?.spin}
         ccd // stops fast dice from tunnelling through the table
         {...dicePhysics}
       >

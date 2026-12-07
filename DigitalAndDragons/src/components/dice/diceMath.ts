@@ -1,6 +1,14 @@
 import { BufferGeometry, Quaternion, Vector3 } from 'three'
 
-import type { DieFace } from './diceConfig'
+import {
+  DIE_SPACING,
+  type DieFace,
+  type DieLaunch,
+  type DieThrow,
+  type DieType,
+  THROW_ORIGIN,
+  THROW_TARGET,
+} from './diceConfig'
 
 // Finds the direction of every flat face of a die (4 for a D4, 20 for a D20, ...)
 export function getFaceNormals(geometry: BufferGeometry) {
@@ -54,4 +62,38 @@ export function logFacesForConfig(type: string, normals: Vector3[], faces: DieFa
     .join('\n')
 
   console.log(`${type} faces:\n${list}`)
+}
+
+const random = (min: number, max: number) => min + Math.random() * (max - min)
+
+// Works out a throw for a set of dice: each one starts next to the others at THROW_ORIGIN,
+// flies towards a random spot around THROW_TARGET and gets a random rotation and spin.
+// Call it when the player throws (in a click handler), not while rendering.
+export function createThrow(types: DieType[], settings: DieThrow): DieLaunch[] {
+  const { speed, lift, spin, spread } = settings
+  const [ox, oy, oz] = THROW_ORIGIN
+  const [tx, , tz] = THROW_TARGET
+
+  return types.map((type, i) => {
+    // line the dice up next to each other, centred on the origin
+    const offset = (i - (types.length - 1) / 2) * DIE_SPACING
+    const position: [number, number, number] = [ox + random(-0.3, 0.3), oy + random(0, 0.5), oz + offset]
+
+    // aim at a random spot around the target, horizontally
+    const direction = new Vector3(
+      tx + random(-spread, spread) - position[0],
+      0,
+      tz + offset * 0.5 + random(-spread, spread) - position[2],
+    ).normalize()
+
+    const throwSpeed = speed * random(0.85, 1.1)
+
+    return {
+      type,
+      position,
+      rotation: [random(0, Math.PI * 2), random(0, Math.PI * 2), random(0, Math.PI * 2)],
+      velocity: [direction.x * throwSpeed, lift * random(0.8, 1.2), direction.z * throwSpeed],
+      spin: [random(-spin, spin), random(-spin, spin), random(-spin, spin)],
+    }
+  })
 }

@@ -14,9 +14,19 @@ export type DiePhysics = {
 }
 
 export type DieThrow = {
-  power: number // upward speed of the throw
-  sideways: number // max random sideways speed
+  speed: number // how fast the dice fly towards the middle of the table
+  lift: number // upward speed, makes the throw arc
   spin: number // max random spin speed (radians per second) around each axis
+  spread: number // how much the dice and their landing spots are scattered
+}
+
+// Everything one die needs to be thrown: worked out once when you throw (see createThrow in diceMath.ts)
+export type DieLaunch = {
+  type: DieType
+  position: [number, number, number]
+  rotation: [number, number, number]
+  velocity: [number, number, number]
+  spin: [number, number, number]
 }
 
 export type DieConfig = {
@@ -110,15 +120,23 @@ export const DICE: Record<DieType, DieConfig> = {
 // Physics settings, shared by every die (tune them live in the Leva panel, then copy them here)
 export const DIE_PHYSICS: DiePhysics = {
   mass: 1,
-  restitution: 0.35,
-  friction: 0.6,
-  linearDamping: 0.1,
+  restitution: 0.5,
+  friction: 0.5,
+  linearDamping: 0.04,
   angularDamping: 0.5,
 }
 
-// How hard a die is thrown when you click it
+// How the dice are thrown (tune them live in the Leva panel, then copy them here)
 export const DIE_THROW: DieThrow = {
-  power: 12,
-  sideways: 1.5,
-  spin: 8,
+  speed: 13,
+  lift: 6,
+  spin: 30,
+  spread: 1.5,
 }
+
+// Where the dice are thrown from and where they aim for (the middle of the table)
+export const THROW_ORIGIN: [number, number, number] = [-8, 2, 0]
+export const THROW_TARGET: [number, number, number] = [0, -2, 0]
+
+// Space between dice when several are thrown at once, so they don't start inside each other
+export const DIE_SPACING = 2.2

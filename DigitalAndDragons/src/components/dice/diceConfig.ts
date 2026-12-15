@@ -27,6 +27,7 @@ export type DieLaunch = {
   rotation: [number, number, number]
   velocity: [number, number, number]
   spin: [number, number, number]
+  hue: number
 }
 
 export type DieConfig = {

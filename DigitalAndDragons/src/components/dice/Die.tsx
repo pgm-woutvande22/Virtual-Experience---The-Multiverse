@@ -1,9 +1,10 @@
 import { Html } from '@react-three/drei'
 import { RapierRigidBody, RigidBody } from '@react-three/rapier'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Quaternion } from 'three'
+import { type Material, Quaternion } from 'three'
 
 import { DICE, DIE_PHYSICS, DIE_THROW, type DieLaunch, type DiePhysics, type DieThrow, type DieType } from './diceConfig'
+import { createHueShiftedMaterial } from './diceMaterial'
 import { getFaceNormals, getRolledFace, logFacesForConfig } from './diceMath'
 import { useDiceModel } from './diceModel'
 import RollResult from './RollResult'
@@ -39,6 +40,17 @@ const Die = ({
 
   // keep the launch from when this die was created, so re-renders never re-throw it
   const [start] = useState(launch)
+
+  // thrown dice get their own copy of the material in a random colour, the others use the GLB's material
+  const material = useMemo(
+    () => (start ? createHueShiftedMaterial(mesh.material as Material, start.hue) : mesh.material),
+    [mesh, start],
+  )
+
+  // clean up the copy when the die is removed
+  useEffect(() => () => {
+    if (material !== mesh.material) (material as Material).dispose()
+  }, [material, mesh])
 
   const body = useRef<RapierRigidBody>(null)
   const [rolled, setRolled] = useState<{ value: number, position: [number, number, number] } | null>(null)
@@ -100,7 +112,7 @@ const Die = ({
         ccd // stops fast dice from tunnelling through the table
         {...dicePhysics}
       >
-        <mesh onClick={roll} castShadow receiveShadow geometry={mesh.geometry} material={mesh.material} />
+        <mesh onClick={roll} castShadow receiveShadow geometry={mesh.geometry} material={material} />
 
         {showFaces && faceNormals.map((n, i) => (
           <Html key={i} position={n.clone().multiplyScalar(0.8).toArray()} center>

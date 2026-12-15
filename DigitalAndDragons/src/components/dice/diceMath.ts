@@ -94,6 +94,7 @@ export function createThrow(types: DieType[], settings: DieThrow): DieLaunch[] {
       rotation: [random(0, Math.PI * 2), random(0, Math.PI * 2), random(0, Math.PI * 2)],
       velocity: [direction.x * throwSpeed, lift * random(0.8, 1.2), direction.z * throwSpeed],
       spin: [random(-spin, spin), random(-spin, spin), random(-spin, spin)],
+      hue: Math.random(), // random colour, see diceMaterial.ts
     }
   })
 }

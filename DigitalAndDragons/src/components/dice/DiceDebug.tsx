@@ -1,26 +1,49 @@
 import { Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { button, useControls } from 'leva'
+import { button, folder, useControls } from 'leva'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type Group, Vector3 } from 'three'
 
-import { DICE, DIE_PHYSICS, DIE_THROW, type DieType } from './diceConfig'
-import { createThrow, getFaceNormals, logFacesForConfig } from './diceMath'
+import { SQUARE_SIZE, TABLE_TOP_Y } from '../../scene/Table'
+import { useGridStore } from '../minis/gridStore'
+import { DICE, DIE_PHYSICS, DIE_THROW, type DieLaunch, type DieType } from './diceConfig'
+import { createStillDie, createThrow, getFaceNormals, logFacesForConfig } from './diceMath'
 import { useDiceModel } from './diceModel'
 import DiceThrow, { type ThrowData } from './DiceThrow'
 import Die from './Die'
+
+const PREVIEW_TIME = 2500 // how long a previewed die stays before it pops, in milliseconds
 
 const DIE_TYPES = Object.keys(DICE) as DieType[]
 
 // Debug panel (Leva, top-right) to throw dice, switch type and count, and inspect them in a showcase
 const DiceDebug = () => {
   const [throwData, setThrowData] = useState<ThrowData | null>(null)
+  const { nodes } = useDiceModel()
+
+  // plays the animation of a 20 or a 1 without having to roll it
+  const [preview, setPreview] = useState<{ id: number, launch: DieLaunch } | null>(null)
+  const play = (value: number) => {
+    // two squares next to the player, on the side of the middle of the table
+    const [x, z] = useGridStore.getState().playerSquare ?? [0, 0]
+    const ground = new Vector3(x + (x > 0 ? -2 : 2) * SQUARE_SIZE, TABLE_TOP_Y, z)
+
+    setThrowData(null)
+    const launch = createStillDie('D20', value, nodes.D20.geometry, ground)
+    setPreview(current => ({ id: (current?.id ?? 0) + 1, launch }))
+  }
+
+  useEffect(() => {
+    if (!preview) return
+    const timer = setTimeout(() => setPreview(null), PREVIEW_TIME)
+    return () => clearTimeout(timer)
+  }, [preview])
 
   const { type, showcase, spinSpeed, showFaces } = useControls('Dice', {
-    type: { value: 'D6' as DieType, options: DIE_TYPES },
-    count: { value: 10, min: 1, max: 10, step: 1 },
+    'type': { value: 'D6' as DieType, options: DIE_TYPES },
+    'count': { value: 10, min: 1, max: 10, step: 1 },
     // get() reads the panel's current values at the moment you press the button
-    throw: button((get) => {
+    'throw': button((get) => {
       const types = Array.from({ length: get('Dice.count') }, () => get('Dice.type') as DieType)
       const settings = {
         speed: get('Dice throw.speed'),
@@ -28,11 +51,16 @@ const DiceDebug = () => {
         spin: get('Dice throw.spin'),
         spread: get('Dice throw.spread'),
       }
+      setPreview(null)
       setThrowData(current => ({ id: (current?.id ?? 0) + 1, dice: createThrow(types, settings) }))
     }),
-    showcase: false,
-    spinSpeed: { value: 0.5, min: 0, max: 3, step: 0.1, render: get => get('Dice.showcase') },
-    showFaces: false,
+    'D20 animations': folder({
+      'play 20 (gold)': button(() => play(20)),
+      'play 1 (cracked)': button(() => play(1)),
+    }, { render: get => get('Dice.type') === 'D20' }),
+    'showcase': false,
+    'spinSpeed': { value: 0.5, min: 0, max: 3, step: 0.1, render: get => get('Dice.showcase') },
+    'showFaces': false,
   })
 
   // live tuning: change values, press "throw" again, then copy what feels right to diceConfig.ts
@@ -59,6 +87,8 @@ const DiceDebug = () => {
   if (showFaces) {
     return <Die key={type} type={type} position={[0, 0, 0]} showFaces />
   }
+
+  if (preview) return <Die key={preview.id} type="D20" launch={preview.launch} preview />
 
   if (!throwData) return null
 

@@ -1,11 +1,14 @@
 import type { BufferGeometry, Material, Matrix4 } from 'three'
 import { create } from 'zustand'
 
+import type { SpecialRoll } from './diceConfig'
+
 export type Pop = {
   id: number
   geometry: BufferGeometry
   material: Material // the die's material from the GLB
   hue: number
+  special: SpecialRoll | null
   matrix: Matrix4 // where the die was, and how it was turned
 }
 

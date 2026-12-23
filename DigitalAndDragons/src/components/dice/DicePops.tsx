@@ -15,7 +15,7 @@ const DicePops = () => {
 }
 
 const DiePop = ({ pop }: { pop: Pop }) => {
-  const { id, geometry, hue, matrix } = pop
+  const { id, geometry, hue, special, matrix } = pop
   const skin = useRef<Mesh>(null)
   const droplets = useRef<Points>(null)
   const time = useRef(0)
@@ -23,8 +23,8 @@ const DiePop = ({ pop }: { pop: Pop }) => {
   const [skinMaterial, dropletMaterial] = useMemo(() => {
     if (!geometry.boundingSphere) geometry.computeBoundingSphere()
     const radius = geometry.boundingSphere?.radius ?? 1
-    return [createPopMaterial(pop.material, hue, radius), createDropletMaterial(hue, radius)]
-  }, [pop.material, geometry, hue])
+    return [createPopMaterial(pop.material, hue, special, radius), createDropletMaterial(hue, special, radius)]
+  }, [pop.material, geometry, hue, special])
 
   useEffect(() => () => {
     skinMaterial.dispose()

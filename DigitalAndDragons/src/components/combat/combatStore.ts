@@ -94,7 +94,10 @@ const throwDice = (dice: { type: DieType, by: Fighter }[], landed: (values: numb
     action: null,
     throwData: {
       id: (throwData?.id ?? 0) + 1,
-      dice: launches.map((launch, i) => ({ ...launch, hue: dice[i].by === 'player' ? PLAYER_HUE : ENEMY_HUE })),
+      dice: launches.map((launch, i) => {
+        const byPlayer = dice[i].by === 'player'
+        return { ...launch, hue: byPlayer ? PLAYER_HUE : ENEMY_HUE, canBeSpecial: byPlayer }
+      }),
     },
   })
 

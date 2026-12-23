@@ -1,6 +1,7 @@
-import { BufferGeometry, Quaternion, Vector3 } from 'three'
+import { BufferGeometry, Euler, Quaternion, Vector3 } from 'three'
 
 import {
+  DICE,
   DIE_SPACING,
   type DieFace,
   type DieLaunch,
@@ -48,6 +49,33 @@ export function getRolledFace(faces: DieFace[], rotation: Quaternion, readFrom: 
   }
 
   return best
+}
+
+// Debug: a die lying still on the ground with the given number on top
+export function createStillDie(type: DieType, value: number, geometry: BufferGeometry, ground: Vector3): DieLaunch {
+  const { faces, readFrom } = DICE[type]
+  const normal = new Vector3(...(faces.find(face => face.value === value) ?? faces[0]).normal).normalize()
+  const up = new Vector3(0, readFrom === 'top' ? 1 : -1, 0)
+  const rotation = new Quaternion().setFromUnitVectors(normal, up)
+
+  // how far the lowest corner is below the middle of the die
+  const pos = geometry.attributes.position
+  const corner = new Vector3()
+  let lowest = 0
+  for (let i = 0; i < pos.count; i++) {
+    lowest = Math.min(lowest, corner.fromBufferAttribute(pos, i).applyQuaternion(rotation).y)
+  }
+
+  const { x, y, z } = new Euler().setFromQuaternion(rotation)
+  return {
+    type,
+    position: [ground.x, ground.y - lowest, ground.z],
+    rotation: [x, y, z],
+    velocity: [0, 0, 0],
+    spin: [0, 0, 0],
+    hue: Math.random(),
+    canBeSpecial: true,
+  }
 }
 
 // Debug: prints a ready-to-paste faces list for diceConfig.ts.
@@ -107,6 +135,7 @@ export function createThrow(
       velocity: [direction.x * throwSpeed, lift * random(0.8, 1.2), direction.z * throwSpeed],
       spin: [random(-spin, spin), random(-spin, spin), random(-spin, spin)],
       hue: Math.random(), // random colour, see diceMaterial.ts
+      canBeSpecial: true,
     }
   })
 }

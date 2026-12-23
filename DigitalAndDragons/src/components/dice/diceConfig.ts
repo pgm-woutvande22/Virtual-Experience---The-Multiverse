@@ -1,5 +1,8 @@
 export type DieType = 'D4' | 'D6' | 'D8' | 'D12' | 'D20'
 
+// The looks a D20 can get when it lands
+export type SpecialRoll = 'golden' | 'cursed'
+
 export type DieFace = {
   value: number // the number printed on this face
   normal: [number, number, number] // the direction the face points in, in the die's own space
@@ -28,6 +31,7 @@ export type DieLaunch = {
   velocity: [number, number, number]
   spin: [number, number, number]
   hue: number
+  canBeSpecial?: boolean // a D20 turns to gold on a 20, and cracks on a 1
 }
 
 export type DieConfig = {

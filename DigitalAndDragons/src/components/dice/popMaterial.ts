@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, type Material, ShaderMaterial, Vector3 } from 'three'
 
-import { createHueShiftedMaterial, HUE_SHIFT_GLSL } from './diceMaterial'
+import type { SpecialRoll } from './diceConfig'
+import { createHueShiftedMaterial, GOLD_COLOR, HUE_SHIFT_GLSL } from './diceMaterial'
 
 // uPop goes from 0 (normal die) to 1 (gone). Until BURST it swells up, after that it tears open
 const BURST = 0.4
@@ -8,8 +9,8 @@ const BURST = 0.4
 // Size of the square blocks everything is made of, compared to the radius of the die. Higher = chunkier
 const PIXEL_SIZE = 0.12
 
-// The red of the dice in the GLB, the shaders shift its hue to the colour of the die
-const DIE_COLOR = 'vec3(0.7, 0.05, 0.04)'
+// The colour of the die: the red from the GLB with its hue shifted, gold or grey
+const DIE_COLOR = `mix(mix(hueShift(vec3(0.7, 0.05, 0.04), uHue), ${GOLD_COLOR}, uGold), vec3(0.2), uCurse)`
 
 // Shader function: how many screen pixels wide one block is, for a die at this distance from the camera
 const BLOCK_GLSL = /* glsl */ `
@@ -22,12 +23,14 @@ const BLOCK_GLSL = /* glsl */ `
 `
 
 // The die's own material, that turns into a pixelated soap bubble and pops. Set the values in material.userData to animate it
-export function createPopMaterial(base: Material, hue: number, radius: number) {
+export function createPopMaterial(base: Material, hue: number, special: SpecialRoll | null, radius: number) {
   const material = createHueShiftedMaterial(base, hue)
   const shiftHue = material.onBeforeCompile
   const uniforms = { uPop: { value: 0 }, uPixels: { value: 1 }, uRadius: { value: radius } }
 
-  material.userData = uniforms
+  material.userData.uGold.value = special === 'golden' ? 1 : 0
+  material.userData.uCurse.value = special === 'cursed' ? 1 : 0
+  Object.assign(material.userData, uniforms)
   material.side = DoubleSide // you can look inside through the holes
 
   material.onBeforeCompile = (shader, renderer) => {
@@ -92,7 +95,7 @@ export function createPopMaterial(base: Material, hue: number, radius: number) {
         float popRim = 1.0 - abs(dot(normalize(normal), normalize(popView)));
         float popWave = abs(fract(popRim * 1.5 + popPosition.y * 0.4 + uPop) * 2.0 - 1.0);
         float popShade = floor(popWave * 3.99) / 3.0; // 4 flat shades
-        vec3 popColor = hueShift(${DIE_COLOR}, uHue);
+        vec3 popColor = ${DIE_COLOR};
         popColor = mix(popColor * 0.5, mix(popColor, vec3(1.0), 0.45), popShade);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, popColor, popSwell * (0.35 + 0.4 * popRim));
 
@@ -132,7 +135,7 @@ const createDropletGeometry = () => {
 export const DROPLET_GEOMETRY = createDropletGeometry()
 
 // The little drops that fly off when the die bursts
-export const createDropletMaterial = (hue: number, radius: number) => new ShaderMaterial({
+export const createDropletMaterial = (hue: number, special: SpecialRoll | null, radius: number) => new ShaderMaterial({
   // drawn last and on top, otherwise the table cuts droplets in half
   transparent: true,
   depthTest: false,
@@ -140,6 +143,8 @@ export const createDropletMaterial = (hue: number, radius: number) => new Shader
   uniforms: {
     uPop: { value: 0 },
     uHue: { value: hue * Math.PI * 2 },
+    uGold: { value: special === 'golden' ? 1 : 0 },
+    uCurse: { value: special === 'cursed' ? 1 : 0 },
     uRadius: { value: radius },
     uPixels: { value: 1 },
   },
@@ -175,6 +180,8 @@ export const createDropletMaterial = (hue: number, radius: number) => new Shader
   `,
   fragmentShader: /* glsl */ `
     uniform float uHue;
+    uniform float uGold;
+    uniform float uCurse;
     varying float vSeed;
     flat varying float vBlocks;
     ${HUE_SHIFT_GLSL}
@@ -188,7 +195,7 @@ export const createDropletMaterial = (hue: number, radius: number) => new Shader
       bool corner = (block.x == 0.0 || block.x == last) && (block.y == 0.0 || block.y == last);
       if (vBlocks > 2.0 && corner) discard;
 
-      vec3 color = hueShift(${DIE_COLOR}, uHue) + floor(vSeed * 3.0) * 0.07;
+      vec3 color = ${DIE_COLOR} + floor(vSeed * 3.0) * 0.07;
       if (vBlocks > 2.0 && block == vec2(1.0)) color = vec3(1.0); // shiny spot
       gl_FragColor = vec4(color, 1.0);
 

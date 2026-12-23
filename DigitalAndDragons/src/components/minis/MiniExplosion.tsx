@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Group, Mesh, ShaderMaterial } from 'three'
 
+import { SETTINGS } from '../../settings'
 import { createCubeMaterial, createExplosionGeometries, createSplatMaterial } from './explosionMaterial'
 import MiniModel from './MiniModel'
 
@@ -66,7 +67,9 @@ const MiniExplosion = ({ position, rotation, color }: MiniExplosionProps) => {
 
   return (
     <group position={position}>
-      <mesh ref={splats} geometry={splatGeometry} material={splatMaterial} frustumCulled={false} />
+      {SETTINGS.gore && (
+        <mesh ref={splats} geometry={splatGeometry} material={splatMaterial} frustumCulled={false} />
+      )}
       {stage === 'blast' && (
         <mesh ref={cubes} geometry={cubeGeometry} material={cubeMaterial} frustumCulled={false} />
       )}

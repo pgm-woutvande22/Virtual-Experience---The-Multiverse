@@ -9,6 +9,7 @@ import {
 } from 'three'
 
 import { TABLE_HALF_SIZE } from '../../scene/Table'
+import { SETTINGS } from '../../settings'
 
 const CUBE_COUNT = 100
 
@@ -30,6 +31,8 @@ const CUBE_SIZE = [0.1, 0.26] // smallest and biggest
 const random = (min: number, max: number) => min + Math.random() * (max - min)
 
 const pickColor = (miniColor: string) => {
+  if (!SETTINGS.gore) return miniColor
+
   const pick = Math.random()
   if (pick < BLOOD_AMOUNT) return BLOOD_COLOR
   if (pick < BLOOD_AMOUNT + BONE_AMOUNT) return BONE_COLOR

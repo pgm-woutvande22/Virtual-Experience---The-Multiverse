@@ -3,7 +3,8 @@ import { Physics } from '@react-three/rapier'
 import { useControls } from 'leva'
 
 import DiceDebug from '../components/dice/DiceDebug'
-import Table from './Table'
+import Mini from '../components/minis/Mini'
+import Table, { TABLE_TOP_Y } from './Table'
 
 const Experience = () => {
   // higher than Earth's -9.81 because the dice are ~2 units (= 2 metres) big: this keeps them from feeling floaty
@@ -19,6 +20,7 @@ const Experience = () => {
       <directionalLight position={[3, 5, 2]} />
       <Physics gravity={[0, gravity, 0]} debug={debug}>
         <DiceDebug />
+        <Mini position={[4, TABLE_TOP_Y, 0]} />
         <Table />
       </Physics>
     </>

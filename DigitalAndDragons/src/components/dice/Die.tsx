@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type Material, type Mesh, Quaternion } from 'three'
 
 import { TABLE_TOP_Y } from '../../scene/Table'
+import { useCombatStore } from '../combat/combatStore'
 import { DICE, DIE_PHYSICS, DIE_THROW, type DieLaunch, type DiePhysics, type DieThrow, type DieType, type SpecialRoll } from './diceConfig'
 import { createHueShiftedMaterial } from './diceMaterial'
 import { getFaceNormals, getRolledFace, logFacesForConfig } from './diceMath'
@@ -145,6 +146,7 @@ const Die = ({
   // (sets the speed directly instead of pushing, so every die reacts the same whatever its weight)
   const roll = () => {
     if (preview) return
+    if (useCombatStore.getState().phase !== 'explore') return // no re-rolling during a fight
     setRolled(null) // hide the previous number
     resetSpecial()
     const { lift, spin, spread } = dieThrow

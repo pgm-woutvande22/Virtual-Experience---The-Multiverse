@@ -8,6 +8,7 @@ import DiceDebug from '../components/dice/DiceDebug'
 import DicePops from '../components/dice/DicePops'
 import EnemyMini from '../components/minis/EnemyMini'
 import Mini from '../components/minis/Mini'
+import { SETTINGS } from '../settings'
 import FollowCamera from './FollowCamera'
 import Table, { TABLE_TOP_Y } from './Table'
 
@@ -28,7 +29,7 @@ const Experience = () => {
       <ambientLight />
       <directionalLight position={[3, 5, 2]} />
       {/* updatePriority: move everything before the camera follows, otherwise it's always one frame behind */}
-      <Physics gravity={[0, gravity, 0]} debug={debug} updatePriority={-1}>
+      <Physics gravity={[0, gravity, 0]} debug={SETTINGS.debugTools && debug} updatePriority={-1}>
         <DiceDebug />
         <CombatDice />
         {/* the key puts every mini back at its start when the game restarts */}

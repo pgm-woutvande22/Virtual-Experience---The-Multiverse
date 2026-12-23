@@ -4,6 +4,7 @@ import { Euler, MathUtils, type Object3D, Quaternion, Vector3 } from 'three'
 
 import { SQUARE_SIZE, TABLE_HALF_SIZE } from '../../scene/Table'
 import { SmoothMove } from '../../utils/SmoothMove'
+import { useCombatStore } from '../combat/combatStore'
 import { isSquareBlocked, type Square, useGridStore } from './gridStore'
 
 const MOVE_DURATION = 0.35 // how long the mini takes to get to its next square, in seconds
@@ -57,6 +58,7 @@ const MiniController = ({
       // repeat: holding a key still moves only one square
       if (!direction || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target instanceof HTMLInputElement) return // typing in the Leva panel
+      if (useCombatStore.getState().phase !== 'explore') return // no walking during a fight
 
       // the nose points to +z in the model, so that's an angle of 0
       targetRotation.current.setFromAxisAngle(UP, Math.atan2(direction[0], direction[1]))

@@ -1,6 +1,6 @@
 import { OrbitControls } from '@react-three/drei'
-import { useFrame } from '@react-three/fiber'
-import { type ComponentRef, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { type ComponentRef, useEffect, useRef } from 'react'
 import { Vector3 } from 'three'
 
 import { useGridStore } from '../components/minis/gridStore'
@@ -13,6 +13,10 @@ const FollowCamera = () => {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const started = useRef(false)
   const step = useRef(new Vector3())
+
+  // lets the dice be thrown from the camera
+  const camera = useThree(state => state.camera)
+  useEffect(() => useGridStore.setState({ camera }), [camera])
 
   useFrame(({ camera }) => {
     const { playerObject } = useGridStore.getState()

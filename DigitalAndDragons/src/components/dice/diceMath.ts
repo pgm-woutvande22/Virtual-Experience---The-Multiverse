@@ -66,24 +66,36 @@ export function logFacesForConfig(type: string, normals: Vector3[], faces: DieFa
 
 const random = (min: number, max: number) => min + Math.random() * (max - min)
 
-// Works out a throw for a set of dice: each one starts next to the others at THROW_ORIGIN,
-// flies towards a random spot around THROW_TARGET and gets a random rotation and spin.
+// Works out a throw for a set of dice: each one starts next to the others at `origin`,
+// flies towards a random spot around `target` and gets a random rotation and spin.
 // Call it when the player throws (in a click handler), not while rendering.
-export function createThrow(types: DieType[], settings: DieThrow): DieLaunch[] {
+export function createThrow(
+  types: DieType[],
+  settings: DieThrow,
+  origin = THROW_ORIGIN,
+  target = THROW_TARGET,
+): DieLaunch[] {
   const { speed, lift, spin, spread } = settings
-  const [ox, oy, oz] = THROW_ORIGIN
-  const [tx, , tz] = THROW_TARGET
+  const [ox, oy, oz] = origin
+  const [tx, , tz] = target
+
+  // sideways, seen from the thrower
+  const side = new Vector3(oz - tz, 0, tx - ox).normalize()
 
   return types.map((type, i) => {
     // line the dice up next to each other, centred on the origin
     const offset = (i - (types.length - 1) / 2) * DIE_SPACING
-    const position: [number, number, number] = [ox + random(-0.3, 0.3), oy + random(0, 0.5), oz + offset]
+    const position: [number, number, number] = [
+      ox + side.x * offset + random(-0.3, 0.3),
+      oy + random(0, 0.5),
+      oz + side.z * offset,
+    ]
 
     // aim at a random spot around the target, horizontally
     const direction = new Vector3(
-      tx + random(-spread, spread) - position[0],
+      tx + side.x * offset * 0.5 + random(-spread, spread) - position[0],
       0,
-      tz + offset * 0.5 + random(-spread, spread) - position[2],
+      tz + side.z * offset * 0.5 + random(-spread, spread) - position[2],
     ).normalize()
 
     const throwSpeed = speed * random(0.85, 1.1)

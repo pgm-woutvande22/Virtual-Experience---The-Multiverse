@@ -1,12 +1,14 @@
 import { Html } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
 import { RapierRigidBody, RigidBody } from '@react-three/rapier'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { type Material, Quaternion } from 'three'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type Material, type Mesh, Quaternion } from 'three'
 
 import { DICE, DIE_PHYSICS, DIE_THROW, type DieLaunch, type DiePhysics, type DieThrow, type DieType } from './diceConfig'
 import { createHueShiftedMaterial } from './diceMaterial'
 import { getFaceNormals, getRolledFace, logFacesForConfig } from './diceMath'
 import { useDiceModel } from './diceModel'
+import { addPop } from './popStore'
 import RollResult from './RollResult'
 
 type DieProps = {
@@ -51,6 +53,26 @@ const Die = ({
   useEffect(() => () => {
     if (material !== mesh.material) (material as Material).dispose()
   }, [material, mesh])
+
+  // pop like a bubble when the die is removed (drawn by DicePops, because this die is gone by then)
+  const visibleMesh = useRef<Mesh>(null)
+  const seen = useRef(false) // StrictMode also runs the clean-up right at the start, that's not a real pop
+  useFrame(() => {
+    seen.current = true
+  })
+  useLayoutEffect(() => {
+    const die = visibleMesh.current
+
+    return () => {
+      if (!die || !seen.current) return
+      addPop({
+        geometry: mesh.geometry,
+        material: mesh.material as Material,
+        hue: start?.hue ?? 0,
+        matrix: die.matrixWorld.clone(),
+      })
+    }
+  }, [mesh, start])
 
   const body = useRef<RapierRigidBody>(null)
   const [rolled, setRolled] = useState<{ value: number, position: [number, number, number] } | null>(null)
@@ -112,7 +134,14 @@ const Die = ({
         ccd // stops fast dice from tunnelling through the table
         {...dicePhysics}
       >
-        <mesh onClick={roll} castShadow receiveShadow geometry={mesh.geometry} material={material} />
+        <mesh
+          ref={visibleMesh}
+          onClick={roll}
+          castShadow
+          receiveShadow
+          geometry={mesh.geometry}
+          material={material}
+        />
 
         {showFaces && faceNormals.map((n, i) => (
           <Html key={i} position={n.clone().multiplyScalar(0.8).toArray()} center>

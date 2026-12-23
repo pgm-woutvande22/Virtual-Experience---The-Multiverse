@@ -1,7 +1,11 @@
 import { Physics } from '@react-three/rapier'
 import { useControls } from 'leva'
+import { Fragment } from 'react'
 
+import CombatDice from '../components/combat/CombatDice'
+import { useCombatStore } from '../components/combat/combatStore'
 import DiceDebug from '../components/dice/DiceDebug'
+import DicePops from '../components/dice/DicePops'
 import EnemyMini from '../components/minis/EnemyMini'
 import Mini from '../components/minis/Mini'
 import FollowCamera from './FollowCamera'
@@ -14,6 +18,8 @@ const Experience = () => {
     debug: true,
   }, { collapsed: true })
 
+  const game = useCombatStore(state => state.game)
+
   return (
     <>
       <FollowCamera />
@@ -22,11 +28,16 @@ const Experience = () => {
       {/* updatePriority: move everything before the camera follows, otherwise it's always one frame behind */}
       <Physics gravity={[0, gravity, 0]} debug={debug} updatePriority={-1}>
         <DiceDebug />
-        {/* squares are 2x2, so odd x and z values are the middle of a square */}
-        <Mini position={[5, TABLE_TOP_Y, 1]} />
-        <EnemyMini name="Goblin" range={3} position={[9, TABLE_TOP_Y, -7]} />
+        <CombatDice />
+        {/* the key puts every mini back at its start when the game restarts */}
+        <Fragment key={game}>
+          {/* squares are 2x2, so odd x and z values are the middle of a square */}
+          <Mini position={[5, TABLE_TOP_Y, 1]} />
+          <EnemyMini name="Goblin" color="#3f9b3a" range={3} position={[9, TABLE_TOP_Y, -7]} />
+        </Fragment>
         <Table />
       </Physics>
+      <DicePops />
     </>
   )
 }

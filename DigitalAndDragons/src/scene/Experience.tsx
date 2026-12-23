@@ -20,7 +20,8 @@ const Experience = () => {
       <directionalLight position={[3, 5, 2]} />
       <Physics gravity={[0, gravity, 0]} debug={debug}>
         <DiceDebug />
-        <Mini position={[4, TABLE_TOP_Y, 0]} />
+        {/* squares are 2x2, so odd x and z values are the middle of a square */}
+        <Mini position={[5, TABLE_TOP_Y, 1]} />
         <Table />
       </Physics>
     </>

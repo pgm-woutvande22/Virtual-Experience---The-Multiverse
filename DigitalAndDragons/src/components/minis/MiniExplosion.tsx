@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Group, Mesh, ShaderMaterial } from 'three'
 
-import { createCubeGeometry, createCubeMaterial } from './explosionMaterial'
+import { createCubeMaterial, createExplosionGeometries, createSplatMaterial } from './explosionMaterial'
 import MiniModel from './MiniModel'
 
 // All in seconds
@@ -16,22 +16,23 @@ type MiniExplosionProps = {
   color: string // colour of the hat
 }
 
-// A mini that swells up, flashes and blows up into little cubes. Plays once, then draws nothing
+// A mini that swells up, flashes and blows up into little cubes. Plays once, then only the blood is left
 const MiniExplosion = ({ position, rotation, color }: MiniExplosionProps) => {
   const [stage, setStage] = useState<'normal' | 'flash' | 'blast' | 'done'>('flash')
   const time = useRef(0)
   const mini = useRef<Group>(null)
   const cubes = useRef<Mesh>(null)
+  const splats = useRef<Mesh>(null)
 
-  const [cubeGeometry, cubeMaterial] = useMemo(
-    () => [createCubeGeometry(color), createCubeMaterial(CUBES_TIME)],
-    [color],
-  )
+  const { cubeGeometry, splatGeometry } = useMemo(() => createExplosionGeometries(color), [color])
+  const [cubeMaterial, splatMaterial] = useMemo(() => [createCubeMaterial(CUBES_TIME), createSplatMaterial()], [])
 
   useEffect(() => () => {
     cubeGeometry.dispose()
     cubeMaterial.dispose()
-  }, [cubeGeometry, cubeMaterial])
+    splatGeometry.dispose()
+    splatMaterial.dispose()
+  }, [cubeGeometry, cubeMaterial, splatGeometry, splatMaterial])
 
   useFrame((_, delta) => {
     if (stage === 'done') return
@@ -48,12 +49,12 @@ const MiniExplosion = ({ position, rotation, color }: MiniExplosionProps) => {
     const blast = time.current - CHARGE_TIME
     setStage(blast < CUBES_TIME ? 'blast' : 'done')
 
-    if (cubes.current) (cubes.current.material as ShaderMaterial).uniforms.uTime.value = blast
+    for (const mesh of [cubes.current, splats.current]) {
+      if (mesh) (mesh.material as ShaderMaterial).uniforms.uTime.value = blast
+    }
   })
 
-  if (stage === 'done') return null
-
-  if (stage !== 'blast') {
+  if (stage === 'flash' || stage === 'normal') {
     return (
       <group position={position} rotation={rotation}>
         <group ref={mini}>
@@ -65,7 +66,10 @@ const MiniExplosion = ({ position, rotation, color }: MiniExplosionProps) => {
 
   return (
     <group position={position}>
-      <mesh ref={cubes} geometry={cubeGeometry} material={cubeMaterial} frustumCulled={false} />
+      <mesh ref={splats} geometry={splatGeometry} material={splatMaterial} frustumCulled={false} />
+      {stage === 'blast' && (
+        <mesh ref={cubes} geometry={cubeGeometry} material={cubeMaterial} frustumCulled={false} />
+      )}
     </group>
   )
 }

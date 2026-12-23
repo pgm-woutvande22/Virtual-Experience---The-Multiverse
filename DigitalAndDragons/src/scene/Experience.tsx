@@ -1,9 +1,9 @@
 import { Physics } from '@react-three/rapier'
-import { useControls } from 'leva'
+import { button, useControls } from 'leva'
 import { Fragment } from 'react'
 
 import CombatDice from '../components/combat/CombatDice'
-import { useCombatStore } from '../components/combat/combatStore'
+import { useCombatStore, winFight } from '../components/combat/combatStore'
 import DiceDebug from '../components/dice/DiceDebug'
 import DicePops from '../components/dice/DicePops'
 import EnemyMini from '../components/minis/EnemyMini'
@@ -17,6 +17,8 @@ const Experience = () => {
     gravity: { value: -30, min: -80, max: -1, step: 1 },
     debug: true,
   }, { collapsed: true })
+
+  useControls('Combat', { 'win fight': button(winFight) })
 
   const game = useCombatStore(state => state.game)
 

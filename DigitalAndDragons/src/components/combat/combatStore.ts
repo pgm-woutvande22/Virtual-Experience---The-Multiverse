@@ -199,6 +199,17 @@ const win = () => set(({ enemy, defeated }) => ({
   defeated: enemy ? [...defeated, enemy.id] : defeated,
 }))
 
+// Debug: skip to the end of the fight
+export const winFight = () => {
+  const { phase } = get()
+  if (phase === 'explore' || phase === 'won' || phase === 'lost') return
+
+  clearTimeout(timer)
+  onLanded = null
+  set({ enemyHealth: 0 })
+  win()
+}
+
 const lose = () => set(({ enemy }) => ({
   phase: 'lost',
   message: `The ${enemy?.name} was too strong...`,

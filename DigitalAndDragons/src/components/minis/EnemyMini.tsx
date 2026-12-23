@@ -3,6 +3,7 @@ import { useEffect, useId } from 'react'
 
 import { startCombat, useCombatStore } from '../combat/combatStore'
 import { blockSquare, getSquareDistance, useGridStore } from './gridStore'
+import MiniExplosion from './MiniExplosion'
 import MiniModel from './MiniModel'
 
 type EnemyMiniProps = {
@@ -40,7 +41,7 @@ const EnemyMini = ({
     if (inRange && exploring && !defeated) startCombat({ id, name, square: [x, z], maxHealth: health })
   }, [inRange, exploring, defeated, id, name, x, z, health])
 
-  if (defeated) return null
+  if (defeated) return <MiniExplosion position={position} rotation={rotation} color={color} />
 
   return (
     <RigidBody type="fixed" colliders="hull" position={position} rotation={rotation} friction={0.8}>

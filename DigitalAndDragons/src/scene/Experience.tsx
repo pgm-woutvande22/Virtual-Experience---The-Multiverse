@@ -3,6 +3,7 @@ import { Physics } from '@react-three/rapier'
 import { useControls } from 'leva'
 
 import DiceDebug from '../components/dice/DiceDebug'
+import EnemyMini from '../components/minis/EnemyMini'
 import Mini from '../components/minis/Mini'
 import Table, { TABLE_TOP_Y } from './Table'
 
@@ -22,6 +23,7 @@ const Experience = () => {
         <DiceDebug />
         {/* squares are 2x2, so odd x and z values are the middle of a square */}
         <Mini position={[5, TABLE_TOP_Y, 1]} />
+        <EnemyMini name="Goblin" range={3} position={[9, TABLE_TOP_Y, -7]} />
         <Table />
       </Physics>
     </>

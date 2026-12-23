@@ -1,12 +1,12 @@
-import { useFrame } from '@react-three/fiber'
-import { RapierRigidBody, RigidBody } from '@react-three/rapier'
+import { RapierRigidBody, RigidBody, useBeforePhysicsStep } from '@react-three/rapier'
 import { type ReactNode, useEffect, useRef } from 'react'
-import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
+import { Euler, MathUtils, type Object3D, Quaternion, Vector3 } from 'three'
 
 import { SQUARE_SIZE, TABLE_HALF_SIZE } from '../../scene/Table'
+import { SmoothMove } from '../../utils/SmoothMove'
 import { isSquareBlocked, type Square, useGridStore } from './gridStore'
 
-const MOVE_SPEED = 10 // how fast the mini slides to its next square, in units per second
+const MOVE_DURATION = 0.35 // how long the mini takes to get to its next square, in seconds
 const TURN_SPEED = 15 // how fast the mini turns to face where it's going, in radians per second
 const UP = new Vector3(0, 1, 0)
 
@@ -29,6 +29,9 @@ export type MiniControllerProps = {
   children?: ReactNode // the model to move around, its hitbox is made from the meshes inside
 }
 
+// Lets the camera follow the mini
+const sharePlayerObject = (playerObject: Object3D | null) => useGridStore.setState({ playerObject })
+
 // Moves its children over the grid with the keyboard, and gives them a hitbox
 const MiniController = ({
   position = [0, 0, 0],
@@ -36,15 +39,17 @@ const MiniController = ({
   scale = 1,
   children,
 }: MiniControllerProps) => {
+  const height = position[1]
   const body = useRef<RapierRigidBody>(null)
-  const current = useRef(new Vector3(...position)) // where the mini is now
-  const target = useRef(new Vector3(...position)) // the square it's moving to
+  // slide to the middle of the next square, their goal is the square the mini is on (or sliding to)
+  const moveX = useRef(new SmoothMove(position[0], MOVE_DURATION))
+  const moveZ = useRef(new SmoothMove(position[2], MOVE_DURATION))
   const currentRotation = useRef(new Quaternion().setFromEuler(new Euler(...rotation)))
   const targetRotation = useRef(new Quaternion().setFromEuler(new Euler(...rotation)))
 
   useEffect(() => {
     const limit = TABLE_HALF_SIZE - SQUARE_SIZE / 2 // middle of the outermost square
-    const shareSquare = () => useGridStore.setState({ playerSquare: [target.current.x, target.current.z] })
+    const shareSquare = () => useGridStore.setState({ playerSquare: [moveX.current.goal, moveZ.current.goal] })
     shareSquare() // so enemies also know where the player starts
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -56,15 +61,14 @@ const MiniController = ({
       // the nose points to +z in the model, so that's an angle of 0
       targetRotation.current.setFromAxisAngle(UP, Math.atan2(direction[0], direction[1]))
 
-      const { x, z } = target.current
       const next: Square = [
-        MathUtils.clamp(x + direction[0] * SQUARE_SIZE, -limit, limit),
-        MathUtils.clamp(z + direction[1] * SQUARE_SIZE, -limit, limit),
+        MathUtils.clamp(moveX.current.goal + direction[0] * SQUARE_SIZE, -limit, limit),
+        MathUtils.clamp(moveZ.current.goal + direction[1] * SQUARE_SIZE, -limit, limit),
       ]
       if (isSquareBlocked(next)) return // the mini still turns, but stays on its square
 
-      target.current.x = next[0]
-      target.current.z = next[1]
+      moveX.current.moveTo(next[0])
+      moveZ.current.moveTo(next[1])
       shareSquare()
     }
 
@@ -72,10 +76,13 @@ const MiniController = ({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  useFrame((_, delta) => {
-    const step = target.current.clone().sub(current.current).clampLength(0, MOVE_SPEED * delta)
-    current.current.add(step)
-    body.current?.setNextKinematicTranslation(current.current)
+  // in step with the physics instead of the screen, otherwise the mini moves unevenly
+  useBeforePhysicsStep(({ timestep: delta }) => {
+    body.current?.setNextKinematicTranslation({
+      x: moveX.current.update(delta),
+      y: height,
+      z: moveZ.current.update(delta),
+    })
 
     currentRotation.current.rotateTowards(targetRotation.current, TURN_SPEED * delta) // takes the shortest way round
     body.current?.setNextKinematicRotation(currentRotation.current)
@@ -93,7 +100,7 @@ const MiniController = ({
       scale={scale}
       friction={0.8}
     >
-      {children}
+      <group ref={sharePlayerObject}>{children}</group>
     </RigidBody>
   )
 }

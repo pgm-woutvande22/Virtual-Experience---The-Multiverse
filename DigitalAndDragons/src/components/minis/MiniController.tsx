@@ -11,7 +11,7 @@ const MOVE_DURATION = 0.35 // how long the mini takes to get to its next square,
 const TURN_SPEED = 15 // how fast the mini turns to face where it's going, in radians per second
 const UP = new Vector3(0, 1, 0)
 
-// [x, z] direction in squares. These are key positions, so on AZERTY the same keys are ZQSD
+// [x, z] direction in squares, seen from the camera: -z is away from it. These are key positions, so on AZERTY the same keys are ZQSD
 const MOVE_KEYS: Record<string, [number, number]> = {
   KeyW: [0, -1],
   KeyA: [-1, 0],
@@ -28,6 +28,19 @@ export type MiniControllerProps = {
   rotation?: [number, number, number] // which way the mini faces until its first move
   scale?: number
   children?: ReactNode // the model to move around, its hitbox is made from the meshes inside
+}
+
+// Turns a direction along with the camera, so W always moves away from you.
+// The camera can look any way, so this takes the side of the grid it's facing the most
+const turnToCamera = ([right, back]: [number, number]): [number, number] => {
+  const look = useGridStore.getState().camera?.getWorldDirection(new Vector3())
+  if (!look) return [right, back]
+
+  const [forwardX, forwardZ] = Math.abs(look.x) > Math.abs(look.z)
+    ? [Math.sign(look.x), 0]
+    : [0, Math.sign(look.z)]
+
+  return [-forwardZ * right - forwardX * back, forwardX * right - forwardZ * back]
 }
 
 // Lets the camera follow the mini
@@ -54,11 +67,13 @@ const MiniController = ({
     shareSquare() // so enemies also know where the player starts
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      const direction = MOVE_KEYS[event.code]
+      const keyDirection = MOVE_KEYS[event.code]
       // repeat: holding a key still moves only one square
-      if (!direction || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+      if (!keyDirection || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target instanceof HTMLInputElement) return // typing in the Leva panel
       if (useCombatStore.getState().phase !== 'explore') return // no walking during a fight
+
+      const direction = turnToCamera(keyDirection)
 
       // the nose points to +z in the model, so that's an angle of 0
       targetRotation.current.setFromAxisAngle(UP, Math.atan2(direction[0], direction[1]))

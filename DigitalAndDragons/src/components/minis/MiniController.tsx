@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three'
 
 import { SQUARE_SIZE, TABLE_HALF_SIZE } from '../../scene/Table'
-import { usePlayerStore } from './playerStore'
+import { isSquareBlocked, type Square, useGridStore } from './gridStore'
 
 const MOVE_SPEED = 10 // how fast the mini slides to its next square, in units per second
 const TURN_SPEED = 15 // how fast the mini turns to face where it's going, in radians per second
@@ -44,7 +44,7 @@ const MiniController = ({
 
   useEffect(() => {
     const limit = TABLE_HALF_SIZE - SQUARE_SIZE / 2 // middle of the outermost square
-    const shareSquare = () => usePlayerStore.setState({ square: [target.current.x, target.current.z] })
+    const shareSquare = () => useGridStore.setState({ playerSquare: [target.current.x, target.current.z] })
     shareSquare() // so enemies also know where the player starts
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -57,8 +57,14 @@ const MiniController = ({
       targetRotation.current.setFromAxisAngle(UP, Math.atan2(direction[0], direction[1]))
 
       const { x, z } = target.current
-      target.current.x = MathUtils.clamp(x + direction[0] * SQUARE_SIZE, -limit, limit)
-      target.current.z = MathUtils.clamp(z + direction[1] * SQUARE_SIZE, -limit, limit)
+      const next: Square = [
+        MathUtils.clamp(x + direction[0] * SQUARE_SIZE, -limit, limit),
+        MathUtils.clamp(z + direction[1] * SQUARE_SIZE, -limit, limit),
+      ]
+      if (isSquareBlocked(next)) return // the mini still turns, but stays on its square
+
+      target.current.x = next[0]
+      target.current.z = next[1]
       shareSquare()
     }
 

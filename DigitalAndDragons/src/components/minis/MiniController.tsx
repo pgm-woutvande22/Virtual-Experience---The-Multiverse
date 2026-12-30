@@ -1,5 +1,7 @@
-import { RapierRigidBody, RigidBody, useBeforePhysicsStep } from '@react-three/rapier'
-import { type ReactNode, useEffect, useRef } from 'react'
+import { useCursor } from '@react-three/drei'
+import type { ThreeEvent } from '@react-three/fiber'
+import { MeshCollider, RapierRigidBody, RigidBody, useBeforePhysicsStep } from '@react-three/rapier'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Euler, MathUtils, type Object3D, Quaternion, Vector3 } from 'three'
 
 import { SQUARE_SIZE, TABLE_HALF_SIZE } from '../../scene/Table'
@@ -45,6 +47,14 @@ const turnToCamera = ([right, back]: [number, number]): [number, number] => {
 // Lets the camera follow the mini
 const sharePlayerObject = (playerObject: Object3D | null) => useGridStore.setState({ playerObject })
 
+// Click the mini to play with it, click it again to look around the room
+const toggleSelected = (event: ThreeEvent<MouseEvent>) => {
+  event.stopPropagation() // don't also click what's behind it
+  if (event.delta > 5) return // that was a drag to turn the camera
+  if (useCombatStore.getState().phase !== 'explore') return // stay with the mini during a fight
+  useGridStore.setState(({ playerSelected }) => ({ playerSelected: !playerSelected }))
+}
+
 // Moves its children over the grid with the keyboard, and gives them a hitbox
 const MiniController = ({
   position = [0, 0, 0],
@@ -53,6 +63,10 @@ const MiniController = ({
   children,
 }: MiniControllerProps) => {
   const height = position[1]
+  const selected = useGridStore(state => state.playerSelected)
+  const [hovered, setHovered] = useState(false)
+  useCursor(hovered)
+
   const body = useRef<RapierRigidBody>(null)
   // slide to the middle of the next square, their goal is the square the mini is on (or sliding to)
   const moveX = useRef(new SmoothMove(position[0], MOVE_DURATION))
@@ -70,6 +84,7 @@ const MiniController = ({
       // repeat: holding a key still moves only one square
       if (!keyDirection || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target instanceof HTMLInputElement) return // typing in the Leva panel
+      if (!useGridStore.getState().playerSelected) return // click the mini first
       if (useCombatStore.getState().phase !== 'explore') return // no walking during a fight
 
       const direction = turnToCamera(keyDirection)
@@ -110,13 +125,27 @@ const MiniController = ({
     <RigidBody
       ref={body}
       type="kinematicPosition"
-      colliders="hull"
+      colliders={false}
       position={position}
       rotation={rotation}
       scale={scale}
       friction={0.8}
     >
-      <group ref={sharePlayerObject}>{children}</group>
+      <group
+        ref={sharePlayerObject}
+        onClick={toggleSelected}
+        onPointerOver={() => setHovered(true)}
+        onPointerOut={() => setHovered(false)}
+      >
+        <MeshCollider type="hull">{children}</MeshCollider>
+      </group>
+      {/* outside the MeshCollider, so the ring isn't part of the hitbox */}
+      {selected && (
+        <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[1.05, 1.25, 32]} />
+          <meshBasicMaterial color="#ffd23f" />
+        </mesh>
+      )}
     </RigidBody>
   )
 }

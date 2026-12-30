@@ -1,10 +1,8 @@
-import { useGLTF } from '@react-three/drei'
 import { CuboidCollider, RigidBody } from '@react-three/rapier'
 import { Fragment } from 'react'
-import type { Mesh } from 'three'
-import type { GLTF } from 'three-stdlib'
 
 import { HITS_EVERYTHING, PLAY_AREA_WALLS } from './collisionGroups'
+import { useTableModel } from './tableModel'
 
 // Height of the play area in the world
 export const TABLE_TOP_Y = -2
@@ -18,41 +16,24 @@ const TABLE_SIZE = TABLE_HALF_SIZE * 2
 const WALL_HEIGHT = 20
 const GRID_COLOR = '#5c3310'
 
-const TABLE_MODEL_PATH = '/models/table.glb'
-
-type TableGLTF = GLTF & {
-  nodes: {
-    table: Mesh
-    play_area: Mesh // "play area" in Blender
-  }
-}
-
 const Table = () => {
-  const { nodes } = useGLTF(TABLE_MODEL_PATH) as unknown as TableGLTF
-
-  const { geometry, scale } = nodes.play_area
-  if (!geometry.boundingBox) geometry.computeBoundingBox()
-  const modelHalfSize = (geometry.boundingBox?.max.x ?? TABLE_HALF_SIZE) * scale.x
-
-  const fit = TABLE_HALF_SIZE / modelHalfSize
-
-  // how far the wood goes
-  const { table } = nodes
-  if (!table.geometry.boundingBox) table.geometry.computeBoundingBox()
-  const edgeX = (table.geometry.boundingBox?.max.x ?? 0) * table.scale.x * fit
-  const edgeZ = (table.geometry.boundingBox?.max.z ?? 0) * table.scale.z * fit
+  const { playArea, parts, fit, edgeX, edgeZ } = useTableModel()
 
   return (
     <>
       <group position={[0, TABLE_TOP_Y, 0]} scale={fit} dispose={null}>
-        <mesh
-          geometry={table.geometry}
-          material={table.material}
-          position={table.position}
-          scale={table.scale}
-          receiveShadow
-        />
-        <mesh geometry={geometry} scale={scale} receiveShadow>
+        {parts.map(part => (
+          <mesh
+            key={part.name}
+            geometry={part.geometry}
+            material={part.material}
+            position={part.position}
+            rotation={part.rotation}
+            scale={part.scale}
+            receiveShadow
+          />
+        ))}
+        <mesh geometry={playArea.geometry} scale={playArea.scale} receiveShadow>
           <meshStandardMaterial color="#c6c3c1" />
         </mesh>
       </group>
@@ -97,7 +78,5 @@ const Walls = ({ halfX, halfZ, collisionGroups }: WallsProps) => (
     ))}
   </RigidBody>
 )
-
-useGLTF.preload(TABLE_MODEL_PATH)
 
 export default Table

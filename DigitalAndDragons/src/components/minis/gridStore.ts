@@ -8,6 +8,7 @@ export type Square = [x: number, z: number] // middle of a square, in world unit
 type GridStore = {
   playerSquare: Square | null // the square the player is on (or sliding to), updated by MiniController
   playerObject: Object3D | null // the player in the scene, for its exact position while it's sliding
+  playerSelected: boolean // click the player to select it: then it can move and the camera follows it
   camera: Object3D | null // dice are thrown from here
   blockedSquares: Record<string, Square> // squares the player can't enter, by the id of the mini standing there
 }
@@ -16,6 +17,7 @@ type GridStore = {
 export const useGridStore = create<GridStore>(() => ({
   playerSquare: null,
   playerObject: null,
+  playerSelected: false,
   camera: null,
   blockedSquares: {},
 }))

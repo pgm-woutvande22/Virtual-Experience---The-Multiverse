@@ -7,11 +7,10 @@ import { SmoothMove } from '../../utils/SmoothMove'
 import { useCombatStore } from '../combat/combatStore'
 import { isSquareBlocked, type Square, useGridStore } from './gridStore'
 
-const MOVE_DURATION = 0.35 // how long the mini takes to get to its next square, in seconds
-const TURN_SPEED = 15 // how fast the mini turns to face where it's going, in radians per second
+const MOVE_DURATION = 0.35
+const TURN_SPEED = 15
 const UP = new Vector3(0, 1, 0)
 
-// [x, z] direction in squares, seen from the camera: -z is away from it. These are key positions, so on AZERTY the same keys are ZQSD
 const MOVE_KEYS: Record<string, [number, number]> = {
   KeyW: [0, -1],
   KeyA: [-1, 0],
@@ -25,9 +24,9 @@ const MOVE_KEYS: Record<string, [number, number]> = {
 
 export type MiniControllerProps = {
   position?: [number, number, number]
-  rotation?: [number, number, number] // which way the mini faces until its first move
+  rotation?: [number, number, number]
   scale?: number
-  children?: ReactNode // the model to move around, its hitbox is made from the meshes inside
+  children?: ReactNode
 }
 
 // Turns a direction along with the camera, so W always moves away from you.

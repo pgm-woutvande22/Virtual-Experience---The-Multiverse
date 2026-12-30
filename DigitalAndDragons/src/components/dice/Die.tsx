@@ -9,7 +9,7 @@ import { TABLE_TOP_Y } from '../../scene/Table'
 import { useCombatStore } from '../combat/combatStore'
 import { DICE, DIE_PHYSICS, DIE_THROW, type DieLaunch, type DiePhysics, type DieThrow, type DieType, type SpecialRoll } from './diceConfig'
 import { createHueShiftedMaterial } from './diceMaterial'
-import { getFaceNormals, getRolledFace, logFacesForConfig } from './diceMath'
+import { flipDie, getFaceNormals, logFacesForConfig, readDie } from './diceMath'
 import { useDiceModel } from './diceModel'
 import { addPop } from './popStore'
 import RollResult from './RollResult'
@@ -27,8 +27,6 @@ type DieProps = {
 
 const GOLDEN_SIZE = 1.8 // how big a D20 grows when it lands on 20
 const CURSED_SIZE = 0.6 // how small it gets when it lands on 1
-
-const random = (min: number, max: number) => min + Math.random() * (max - min)
 
 const Die = ({
   type = 'D6',
@@ -143,25 +141,12 @@ const Die = ({
   }
 
   // clicking a die that's lying still flips it up again
-  // (sets the speed directly instead of pushing, so every die reacts the same whatever its weight)
   const roll = () => {
     if (preview) return
     if (useCombatStore.getState().phase !== 'explore') return // no re-rolling during a fight
     setRolled(null) // hide the previous number
     resetSpecial()
-    const { lift, spin, spread } = dieThrow
-
-    body.current?.setLinvel({
-      x: random(-spread, spread) * 2,
-      y: lift * random(1.3, 1.6),
-      z: random(-spread, spread) * 2,
-    }, true)
-
-    body.current?.setAngvel({
-      x: random(-spin, spin),
-      y: random(-spin, spin),
-      z: random(-spin, spin),
-    }, true)
+    if (body.current) flipDie(body.current, dieThrow)
   }
 
   const readResult = () => {
@@ -172,19 +157,18 @@ const Die = ({
       return
     }
 
-    const r = body.current.rotation() // the die's rotation as a quaternion
-    const face = getRolledFace(config.faces, new Quaternion(r.x, r.y, r.z, r.w), config.readFrom)
+    const value = readDie(body.current, type)
 
     // show the number just above where the die landed
     const p = body.current.translation()
     let look: SpecialRoll | undefined
     if (type === 'D20' && start?.canBeSpecial) {
-      if (face.value === 20) look = 'golden'
-      if (face.value === 1) look = 'cursed'
+      if (value === 20) look = 'golden'
+      if (value === 1) look = 'cursed'
     }
     if (look) playSpecial(look)
-    setRolled({ value: face.value, special: look, position: [p.x, p.y + (look === 'golden' ? 2.5 : look === 'cursed' ? 1.8 : 0.8), p.z] })
-    onResult?.(face.value)
+    setRolled({ value, special: look, position: [p.x, p.y + (look === 'golden' ? 2.5 : look === 'cursed' ? 1.8 : 0.8), p.z] })
+    onResult?.(value)
   }
 
   useFrame(() => {

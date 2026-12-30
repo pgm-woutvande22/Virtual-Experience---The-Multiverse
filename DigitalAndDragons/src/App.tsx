@@ -7,6 +7,7 @@ import { Suspense } from 'react'
 
 import CombatUI from './components/combat/CombatUI'
 import Experience from './scene/Experience'
+import PropDiceMenu from './scene/PropDiceMenu'
 import { SETTINGS } from './settings'
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
         </Suspense>
       </Canvas>
       <CombatUI />
+      {SETTINGS.debugTools && <PropDiceMenu />}
     </>
   )
 }

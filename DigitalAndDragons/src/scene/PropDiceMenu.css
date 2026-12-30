@@ -1,0 +1,112 @@
+/* looks like the Leva panel on the other side */
+.props-menu {
+  position: fixed;
+  top: 120px;
+  left: 10px;
+  box-sizing: border-box;
+  width: 230px;
+  max-height: calc(100vh - 130px);
+  overflow-y: auto;
+  padding: 10px 12px;
+  background: #181c20;
+  border-radius: 10px;
+  box-shadow: 0 0 9px rgb(0 0 0 / 53%);
+  color: #fefefe;
+  font: 11px ui-monospace, Menlo, monospace;
+}
+
+.props-menu summary {
+  cursor: pointer;
+}
+
+.props-hint {
+  margin: 8px 0;
+  color: #a6adbb;
+}
+
+.props-hint:empty {
+  display: none;
+}
+
+.props-list {
+  max-height: 130px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.props-list button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 2px;
+}
+
+.props-menu button {
+  padding: 6px 8px;
+  background: #373c4b;
+  border: none;
+  border-radius: 3px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.props-menu button:hover {
+  background: #4a5063;
+}
+
+.props-menu button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.props-menu button[aria-pressed='true'],
+.props-actions button:enabled {
+  background: #007bff;
+}
+
+.props-form {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.props-form label {
+  display: grid;
+  grid-template-columns: 1fr 100px;
+  align-items: center;
+}
+
+.props-form input:not([type='checkbox']),
+.props-form select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  background: #373c4b;
+  border: none;
+  border-radius: 3px;
+  color: inherit;
+  font: inherit;
+}
+
+.props-form input[type='checkbox'] {
+  justify-self: start;
+  margin: 0;
+}
+
+/* same hue shift as the dice: red, yellow, green, blue, purple and back to red */
+.props-form input.props-hue[type='range'] {
+  padding: 0;
+  background: linear-gradient(to right, #c22, #aa1, #1a3, #199, #15c, #82b, #c22);
+  appearance: none;
+}
+
+.props-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+}

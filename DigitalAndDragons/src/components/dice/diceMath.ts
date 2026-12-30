@@ -1,3 +1,4 @@
+import type { RapierRigidBody } from '@react-three/rapier'
 import { BufferGeometry, Euler, Quaternion, Vector3 } from 'three'
 
 import {
@@ -49,6 +50,28 @@ export function getRolledFace(faces: DieFace[], rotation: Quaternion, readFrom: 
   }
 
   return best
+}
+
+// Makes a lying die jump up and spin.
+// Sets the speed directly instead of pushing, so every die reacts the same whatever its weight
+export function flipDie(body: RapierRigidBody, { lift, spin, spread }: DieThrow) {
+  body.setLinvel({
+    x: random(-spread, spread) * 2,
+    y: lift * random(1.3, 1.6),
+    z: random(-spread, spread) * 2,
+  }, true)
+
+  body.setAngvel({
+    x: random(-spin, spin),
+    y: random(-spin, spin),
+    z: random(-spin, spin),
+  }, true)
+}
+
+// The number a die that has landed shows
+export function readDie(body: RapierRigidBody, type: DieType) {
+  const { x, y, z, w } = body.rotation()
+  return getRolledFace(DICE[type].faces, new Quaternion(x, y, z, w), DICE[type].readFrom).value
 }
 
 // Debug: a die lying still on the ground with the given number on top
